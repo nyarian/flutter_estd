@@ -218,3 +218,7 @@
 ## 0.0.54
 
 * Make the `otherwise` parameter optional for `KeyValueStorage`
+
+## 0.0.55
+
+* Add the optional patch to the prepend and append methods of `PagedBloc`

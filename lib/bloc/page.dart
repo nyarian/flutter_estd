@@ -176,17 +176,19 @@ class PagedBloc<T, Q> implements Bloc<PageState<T, Q>> {
     _delegate.add(_ReplaceEvent(map, predicate));
   }
 
-  void append(T element) => appendAll([element]);
+  void append(T element, [MetadataPatch<T>? patch]) =>
+      appendAll([element], patch);
 
-  void appendAll(Iterable<T> elements) {
-    _delegate.add(_AddEvent(elements, _strategy, _shortCircuit));
+  void appendAll(Iterable<T> elements, [MetadataPatch<T>? patch]) {
+    _delegate.add(_AddEvent(elements, _strategy, _shortCircuit, patch));
   }
 
-  void prepend(T element) =>
-      _delegate.add(_PrependEvent([element], _strategy, _shortCircuit));
+  void prepend(T element, [MetadataPatch<T>? patch]) => _delegate.add(
+        _PrependEvent([element], _strategy, _shortCircuit, patch),
+      );
 
-  void prependAll(Iterable<T> elements) =>
-      _delegate.add(_PrependEvent(elements, _strategy, _shortCircuit));
+  void prependAll(Iterable<T> elements, [MetadataPatch<T>? patch]) =>
+      _delegate.add(_PrependEvent(elements, _strategy, _shortCircuit, patch));
 
   void removeSingle(Predicate<T> predicate, [OnRemoveMetadataPatch<T>? patch]) {
     _delegate.add(_RemoveEvent(predicate, patch));
@@ -272,18 +274,18 @@ sealed class PageState<T, Q> {
       transitionErrorMsg("Can't transit to failure state from $this");
 
   PageState<T, Q> _append(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     return transitionErrorMsg("Can't append in $this");
   }
 
   PageState<T, Q> _prepend(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     return transitionErrorMsg("Can't prepend in $this");
   }
 
@@ -459,22 +461,24 @@ final class FetchingState<T, Q> extends PageState<T, Q> {
 
   @override
   PageState<T, Q> _append(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _appendList(current, source, strategy, shortCircuit);
-    return FetchingState(result, metadata, query);
+    return FetchingState(
+        result, patch == null ? metadata : patch(metadata)?.build(), query);
   }
 
   @override
   PageState<T, Q> _prepend(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _prependList(current, source, strategy, shortCircuit);
-    return FetchingState(result, metadata, query);
+    return FetchingState(
+        result, patch == null ? metadata : patch(metadata)?.build(), query);
   }
 
   @override
@@ -551,22 +555,24 @@ final class ErrorState<T, Q> extends PageState<T, Q> {
 
   @override
   PageState<T, Q> _append(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _appendList(current, source, strategy, shortCircuit);
-    return ErrorState(result, metadata, cause, query);
+    return ErrorState(result,
+        patch == null ? metadata : patch(metadata)?.build(), cause, query);
   }
 
   @override
   PageState<T, Q> _prepend(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _prependList(current, source, strategy, shortCircuit);
-    return ErrorState(result, metadata, cause, query);
+    return ErrorState(result,
+        patch == null ? metadata : patch(metadata)?.build(), cause, query);
   }
 
   @override
@@ -679,22 +685,26 @@ final class FetchedState<T, Q> extends PageState<T, Q> {
 
   @override
   PageState<T, Q> _append(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _appendList(current, source, strategy, shortCircuit);
-    return FetchedState(result, metadata, query, hasMore: hasMore);
+    return FetchedState(
+        result, patch == null ? metadata : patch(metadata)?.build(), query,
+        hasMore: hasMore);
   }
 
   @override
   PageState<T, Q> _prepend(
-    Iterable<T> source,
-    ElementComparisonStrategy<T> strategy,
-    ShortCircuitStrategy<T> shortCircuit,
-  ) {
+      Iterable<T> source,
+      ElementComparisonStrategy<T> strategy,
+      ShortCircuitStrategy<T> shortCircuit,
+      [MetadataPatch<T>? patch]) {
     final result = _prependList(current, source, strategy, shortCircuit);
-    return FetchedState(result, metadata, query, hasMore: hasMore);
+    return FetchedState(
+        result, patch == null ? metadata : patch(metadata)?.build(), query,
+        hasMore: hasMore);
   }
 
   @override
@@ -866,30 +876,33 @@ final class _ResolveFailedQuery<T, Q>
 
 @immutable
 class _AddEvent<T, Q> implements Event<PageState<T, Q>> {
-  const _AddEvent(this._input, this._strategy, this._shortCircuit);
+  const _AddEvent(this._input, this._strategy, this._shortCircuit, this._patch);
 
   @override
   Stream<PageState<T, Q>> fold(Producer<PageState<T, Q>> state) async* {
-    yield state()._append(_input, _strategy, _shortCircuit);
+    yield state()._append(_input, _strategy, _shortCircuit, _patch);
   }
 
   final Iterable<T> _input;
   final ElementComparisonStrategy<T> _strategy;
   final ShortCircuitStrategy<T> _shortCircuit;
+  final MetadataPatch<T>? _patch;
 }
 
 @immutable
 class _PrependEvent<T, Q> implements Event<PageState<T, Q>> {
-  const _PrependEvent(this._source, this._strategy, this._shortCircuit);
+  const _PrependEvent(
+      this._source, this._strategy, this._shortCircuit, this._patch);
 
   @override
   Stream<PageState<T, Q>> fold(Producer<PageState<T, Q>> state) async* {
-    yield state()._prepend(_source, _strategy, _shortCircuit);
+    yield state()._prepend(_source, _strategy, _shortCircuit, _patch);
   }
 
   final Iterable<T> _source;
   final ElementComparisonStrategy<T> _strategy;
   final ShortCircuitStrategy<T> _shortCircuit;
+  final MetadataPatch<T>? _patch;
 }
 
 @immutable

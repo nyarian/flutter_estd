@@ -615,6 +615,22 @@ void main() {
     'append: ',
     () {
       test(
+        'can update metadata',
+        () async {
+          const expected = {'appended': true};
+          final subject = createTestSubject();
+          await _FetchedFixture(subject).prepare();
+          subject.append(const _Element('#20'), (_) => expected);
+
+          expect(
+            subject.state(),
+            emitsThrough(predicate<FetchedState<_Element, String>>(
+                (e) => e.metadata == BuiltMap.of(expected))),
+          );
+        },
+      );
+
+      test(
         'adds a single element',
         () async {
           const given = _Element('#20');
@@ -716,6 +732,25 @@ void main() {
   group(
     'appendAll: ',
     () {
+      test(
+        'can update metadata',
+        () async {
+          const expected = {'appended': true};
+          final subject = createTestSubject();
+          await _FetchedFixture(subject).prepare();
+          subject.appendAll(
+            const [_Element('#20'), _Element('#21')],
+            (_) => expected,
+          );
+
+          expect(
+            subject.state(),
+            emitsThrough(predicate<FetchedState<_Element, String>>(
+                (e) => e.metadata == BuiltMap.of(expected))),
+          );
+        },
+      );
+
       test(
         'adds the elements',
         () async {
@@ -844,6 +879,22 @@ void main() {
     'prepend: ',
     () {
       test(
+        'can update metadata',
+        () async {
+          const expected = {'prepended': true};
+          final subject = createTestSubject();
+          await _FetchedFixture(subject).prepare();
+          subject.prepend(const _Element('#-1'), (_) => expected);
+
+          expect(
+            subject.state(),
+            emitsThrough(predicate<FetchedState<_Element, String>>(
+                (e) => e.metadata == BuiltMap.of(expected))),
+          );
+        },
+      );
+
+      test(
         'adds a single element',
         () async {
           const given = _Element('#-1');
@@ -945,6 +996,25 @@ void main() {
   group(
     'prependAll: ',
     () {
+      test(
+        'can update metadata',
+        () async {
+          const expected = {'prepended': true};
+          final subject = createTestSubject();
+          await _FetchedFixture(subject).prepare();
+          subject.prependAll(
+            const [_Element('#-2'), _Element('#-1')],
+            (_) => expected,
+          );
+
+          expect(
+            subject.state(),
+            emitsThrough(predicate<FetchedState<_Element, String>>(
+                (e) => e.metadata == BuiltMap.of(expected))),
+          );
+        },
+      );
+
       test(
         'adds the elements',
         () async {
